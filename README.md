@@ -139,6 +139,13 @@ All times below are **inference-only** (excluding shared prompt encoding and VAE
 4. **`MiniMax H3 Clean Audio Tail`** (`MiniMaxH3CleanAudioTail`): Re-synthesizes clean 32 kHz stereo audio from Stage 1's **`output`** latent at `u=3/7` (`carry_step1`, automatic FP32 `4/13` unscaling) or from fresh noise (`v2a_fresh`, for adding/replacing audio on an existing 24 fps video). Proxy modes (`proxy_gpu_int8` / `proxy_gpu_fp8` / `proxy_recompute`) require connecting `video_vae` or `video_images`, otherwise they fall back to full-res.
 5. **`MiniMax H3 Grain Stabilize`** (`MiniMaxH3GrainStabilize`): Chunked zero-blur temporal high-frequency micro-grain stabilizer (`strength=0.85`).
 
+### Practical Usage Notes & Limitations
+
+- **Fixed 4-step schedule & `CFG = 1.0`**: `looped_adapter` is trained specifically for Steps 0–1 of the 4-step schedule (with `pih3_step23_aligned` on Steps 2–3) and is not intended for 25-step renders. MiniMax-H3 / Singularity checkpoints are guidance-distilled, so keep **`CFG = 1.0`** even when running 25-step base comparisons (raising CFG to values like `4.5` causes strong color cast / oversaturation).
+- **Best fit vs. difficult scenes**: Looped-H3 works best for **T2VA, dialogue / quiet ambient audio, and bust-to-medium shots with moderate motion**. On **wide full-body shots with very fast motion** (where faces span only a few spatial patches) or when **Ref2VA face consistency** is the top priority, faces and small fast-moving subjects can soften; tighter framing or a 25-step official `minimax_h3_ref2va` base render (`CFG = 1.0`) is often more stable.
+- **Static background flicker (`loops=3` recommended)**: Detailed static backgrounds (backlit windows, grids, slats) can exhibit frame-to-frame shimmer or subtle brightness flicker under 4-step distillation even with `GrainStabilize=0.85` (which is intentionally clamped to fine micro-grain to avoid motion blur). Prefer **`loops=3`** (upstream default) over `loops=2` when static background stability matters.
+- **Ref2VA Audio Tail VRAM**: Because reference image tokens are kept lossless in compute dtype inside the Audio Tail KV cache, multi-reference inputs consume significantly more KV memory; reduce `proxy_short_edge` (e.g., `256` or `192`) on 12–16 GB GPUs if needed.
+
 ---
 
 <a id="日本語"></a>
@@ -266,6 +273,13 @@ hf download ModelsLab/MiniMax-H3-Looped \
 3. **`MiniMax H3 Looped Core Apply`**（`MiniMaxH3LoopedApply`）：DiT ブロック `[22..38)` を `1〜4周`（公式既定 `loops=3`、高速案 `loops=2`）反復。**注意**: `loops=1` でも `core_lora` が効くため Looped OFF とは別物です（OFF 比較は未適用ベース MODEL を直結）。
 4. **`MiniMax H3 Clean Audio Tail`**（`MiniMaxH3CleanAudioTail`）：Stage 1 の **`output`** 潜在（`u=3/7`、`carry_step1` で FP32 `4/13` 自動復元）または純ノイズ（`v2a_fresh`、既存 24 fps 動画への音声新規生成・差し替え）から 32 kHz ステレオ音声を再生成。プロキシモードは `video_vae` または `video_images` 接続が必須です（未接続時は原寸へフォールバック）。
 5. **`MiniMax H3 Grain Stabilize`**（`MiniMaxH3GrainStabilize`）：チャンク処理のゼロブラー時間高周波マイクログレイン安定化（`strength=0.85`）。
+
+### 実用上の注意事項・向き不向き
+
+- **4 ステップ専用 ＆ `CFG = 1.0` 前提**: `looped_adapter` は 4 ステップ構成の前半 2 ステップ専用（後半 2 ステップは `pih3_step23_aligned` 専用）で学習されているため、25 ステップ生成にはそのまま適用できません。また MiniMax-H3 / Singularity 系は CFG 蒸留済みモデルのため、通常の 25 ステップベースと比較する場合も **`CFG = 1.0`** を維持してください（`CFG = 4.5` 等に上げると緑かぶり・過飽和の CFG 焼けが起きます）。
+- **得意なシーン・苦手なシーン**: **T2VA（音付き動画全般）・会話や静かな環境音・バスト〜ミディアムショットの中速モーション**に最も向いています。一方、**全身引きの小顔＋非常に速い横移動**や、**Ref2VA で動作中の顔一致を最優先したいシーン**では顔や小動物が柔らかくなりやすいため、カメラを寄せるか、25 ステップの公式ベース（`minimax_h3_ref2va`, `CFG = 1.0`）または Ref2VA 専用蒸留との使い分けを推奨します。
+- **静止背景のチラつき（`loops=3` 推奨）**: 逆光の窓や細かい格子・壁面などでは、4 ステップ蒸留特有の微細な背景チラつきや明るさ揺れが出ることがあります（`GrainStabilize=0.85` は動きボケ防止のため極細ノイズに限定されており、中低周波の揺れまでは完全に消せません）。背景の安定性を重視する場合は `loops=2` より **`loops=3`（公式既定）** を推奨します。
+- **Ref2VA 時の Audio Tail VRAM**: 参照画像トークンは Audio Tail の KV キャッシュ内で無圧縮保持されるため、複数参照を使うと KV 容量が大きく増えます。12〜16 GB GPU では必要に応じて `proxy_short_edge` を `256` や `192` へ下げてください。
 
 ---
 
