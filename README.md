@@ -61,7 +61,8 @@ Adapters are also auto-discovered under `models/loras/` and `models/diffusion_mo
 
 #### Base Models (total ~50.2 GiB if downloading from scratch; ~50.77 GiB incl. adapters)
 
-- **Base DiT**: [`Minimax-h3_Singularity_ref2va_v3_pruned_int8.safetensors`](https://huggingface.co/ModelsLab/MiniMax-H3-Looped) (19.53 GiB, exact upstream Singularity V3 INT8 ConvRot; Audio Tail alone also works on other MiniMax H3 AV checkpoints such as `minimax_h3_ref2va_pruned_int8_convrot.safetensors`).
+- **Base DiT**: [`Minimax-h3_Singularity_ref2va_v3_pruned_int8.safetensors`](https://huggingface.co/ModelsLab/MiniMax-H3-Looped) (19.53 GiB, exact upstream Singularity V3 INT8 ConvRot).
+  - **Important**: `looped_adapter` and `pih3_step23_aligned` are trained and aligned specifically for the pure official `Minimax-h3_Singularity_ref2va_v3_pruned_int8.safetensors` (Stage 2 replaces `proj_out`, `norm_out`, and all 50 `adaln_proj` layers). Using a non-Singularity base or a merged checkpoint (such as `Minimax-h3_SingularityV3_x_10ErosMaxRaw_ref2va_pruned_int8_convrot.safetensors`) can introduce distribution mismatch between Stage 1 and Stage 2 and degrade fast-motion / Ref2VA fidelity. *(Standalone Clean Audio Tail works on any MiniMax H3 AV checkpoint such as `minimax_h3_ref2va_pruned_int8_convrot.safetensors`.)*
 - **Text Encoder**: [`qwen3vl_32b_minimax_h3_int8_convrot.safetensors`](https://huggingface.co/Comfy-Org/MiniMax-H3) (25.28 GiB, works on all GPUs from T4 to Blackwell; Blackwell GPUs can also use `qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors` 14.61 GiB).
 - **VAEs**: `minimax_h3_video_vae_fp16.safetensors` (4.85 GiB) or `minimax_h3_video_vae_int8_convrot.safetensors` (2.62 GiB) + `minimax_h3_audio_vae_fp32.safetensors` (0.56 GiB).
 - *Note*: GGUF / custom-quantized checkpoints require third-party loader nodes and are **unverified**.
@@ -100,14 +101,14 @@ Run after downloading the `0.55 GiB` adapters (`python -B custom_nodes/ComfyUI-M
 
 All times below are **inference-only** (excluding shared prompt encoding and VAE decode/mux).
 
-- **RTX 5070 Ti 16 GB (`1344×768`, `124 frames` / 5.17s, INT8 Singularity V3 community merge, NVML device peak VRAM)**:
+- **RTX 5070 Ti 16 GB (`1344×768`, `124 frames` / 5.17s, checkpoint `Minimax-h3_SingularityV3_x_10ErosMaxRaw_ref2va_pruned_int8_convrot.safetensors`, NVML device peak VRAM)**:
   - `A0 (Traditional pi-H3 4-step, no Looped, no Tail)`: Phase 1 **`116.71s`** (Peak `15,311 MiB` / `14.95 GiB`).
   - `A3 / Looped OFF (Base → pi-H3 + Tail)`: Phase 1 **`127.85s`**, Tail (`proxy_gpu_int8`, explicit `proxy_short_edge=384`, 12-step Euler) **`48.14s`** *(cold first run; actual total `175.99s`; warm steady Tail in subsequent runs was `~36.2s`)*, Peak `15,319 MiB` (`14.96 GiB`).
   - `A4-R2 (Looped R=2 + Tail)`: Phase 1 **`133.11s`**, Tail **`36.32s`** (total **`169.43s`**), Peak `15,311 MiB` (`14.95 GiB`).
   - `A4-R3 (Looped R=3 + Tail)`: Phase 1 **`150.54s`**, Tail **`36.19s`** (total **`186.73s`**, `+60%` vs `A0`), Peak `15,301 MiB` (`14.94 GiB`).
   - *Low-res & AB2 reference on same RTX 5070 Ti (separate Bench 1/3 runs)*: at `672×384×56f`, `A0` was `6.18s` while `R=2 + 12-step Tail` was `31.91s` (`11.84s + 20.07s`, ~5.15× because Tail dominates at low res); at `1344×768×124f`, switching Tail from 12-step Euler (`36.3s`) to 8-step `ab2_variable` reduced Tail to `27.1s` *(audio quality tradeoff vs Euler should be checked per clip)*.
   - *Audio Tail band stats (R=2, 1 example, stereo FFT, pre-loudness-matching)*: 20–300 Hz band energy dropped **`28.58 dB`** (`-32.62 → -61.20 dBFS`), while overall RMS also dropped **`13.80 dB`** (`-30.34 → -44.14 dBFS`) → **~`14.78 dB` relative low-band reduction**; 300 Hz–12 kHz active-vs-quiet contrast improved **`+8.00 dB`** (`r = 0.89`).
-- **Google Colab Tesla T4 (`14.56 GiB` VRAM, SM75, High-RAM 50 GiB, `672×384`, `56 frames` generated / `55 frames` muxed, pure official `Singularity V3` INT8, PyTorch peak allocated / reserved VRAM)**:
+- **Google Colab Tesla T4 (`14.56 GiB` VRAM, SM75, High-RAM 50 GiB, `672×384`, `56 frames` generated / `55 frames` muxed, pure official `Minimax-h3_Singularity_ref2va_v3_pruned_int8.safetensors`, PyTorch peak allocated / reserved VRAM)**:
   - `A0 (cold first run)`: Phase 1 `127.91s`, Peak `13,851 MiB` alloc / `14,338 MiB` reserved.
   - `A3 / Looped OFF (Base → pi-H3 + Tail)`: Phase 1 **`96.81s`**, Tail (`gpu_int8`, 12-step Euler) **`49.05s`** (total `145.86s`), Peak `12,831 MiB` alloc / `14,484 MiB` reserved.
   - `A4-R2 (Looped R=2 + Tail)`: Phase 1 **`101.41s`**, Tail **`49.50s`** (total `150.91s`), Peak `13,240 MiB` alloc / `13,900 MiB` reserved.
@@ -188,7 +189,8 @@ hf download ModelsLab/MiniMax-H3-Looped \
 
 #### ベースモデル（新規取得時は差分込み合計 約 50.77 GiB）
 
-- **ベース DiT**: [`Minimax-h3_Singularity_ref2va_v3_pruned_int8.safetensors`](https://huggingface.co/ModelsLab/MiniMax-H3-Looped)（19.53 GiB、公式 Singularity V3 INT8 ConvRot。Audio Tail 単体は `minimax_h3_ref2va_pruned_int8_convrot.safetensors` 等の他 MiniMax H3 AV モデルでも利用可）
+- **ベース DiT**: [`Minimax-h3_Singularity_ref2va_v3_pruned_int8.safetensors`](https://huggingface.co/ModelsLab/MiniMax-H3-Looped)（19.53 GiB、公式 Singularity V3 INT8 ConvRot 単体版）
+  - **重要（モデル互換性の注意点）**: `looped_adapter` と `pih3_step23_aligned` は **純正の `Minimax-h3_Singularity_ref2va_v3_pruned_int8.safetensors` 専用** に学習・整合されています（後半の Stage 2 で `proj_out`・`norm_out`・全 50 層の `adaln_proj` を丸ごと差し替えます）。純正 Singularity V3 以外のベースやマージモデル（例：`Minimax-h3_SingularityV3_x_10ErosMaxRaw_ref2va_pruned_int8_convrot.safetensors`）で使うと Stage 1 と Stage 2 の間で分布ズレが生じ、激しい動きや Ref2VA で輪郭の溶け・崩れが出やすくなります。（※Audio Tail 単体機能は `minimax_h3_ref2va_pruned_int8_convrot.safetensors` など他の MiniMax H3 AV モデルでも利用できます）
 - **テキストエンコーダ**: [`qwen3vl_32b_minimax_h3_int8_convrot.safetensors`](https://huggingface.co/Comfy-Org/MiniMax-H3)（25.28 GiB、T4〜Blackwell 全 GPU 共通。Blackwell 世代は `nvfp4_awq` 14.61 GiB も利用可）
 - **VAE**: `minimax_h3_video_vae_fp16.safetensors`（4.85 GiB）または `minimax_h3_video_vae_int8_convrot.safetensors`（2.62 GiB）＋ `minimax_h3_audio_vae_fp32.safetensors`（0.56 GiB）
 - ※GGUF 等の外部量子化形式は別途ローダーが必要かつ **未検証** です。
@@ -227,14 +229,14 @@ hf download ModelsLab/MiniMax-H3-Looped \
 
 秒数はすべて **テキストエンコード・VAE デコード除く純推論時間** です。
 
-- **RTX 5070 Ti 16 GB（`1344×768・124f` / 5.17 秒、Singularity V3 INT8 コミュニティマージ、NVML デバイス Peak VRAM）**:
+- **RTX 5070 Ti 16 GB（`1344×768・124f` / 5.17 秒、使用チェックポイント `Minimax-h3_SingularityV3_x_10ErosMaxRaw_ref2va_pruned_int8_convrot.safetensors`、NVML デバイス Peak VRAM）**:
   - `A0（従来 pi-H3 4-step・Looped なし・Tail なし）`: Phase 1 **`116.71秒`**（Peak `15,311 MiB` / `14.95 GiB`）
   - `A3 / Looped OFF（Base → pi-H3 ＋ Tail）`: Phase 1 **`127.85秒`**、Tail（`proxy_gpu_int8`・`proxy_short_edge=384` 明示・12-step Euler）初回コールド **`48.14秒`**（実測合計 `175.99秒`。後続の定常 Tail は `~36.2秒`）、Peak `15,319 MiB`（`14.96 GiB`）
   - `A4-R2（Looped R=2 ＋ Tail）`: Phase 1 **`133.11秒`**、Tail **`36.32秒`**（合計 **`169.43秒`**）、Peak `15,311 MiB`（`14.95 GiB`）
   - `A4-R3（Looped R=3 ＋ Tail）`: Phase 1 **`150.54秒`**、Tail **`36.19秒`**（合計 **`186.73秒`**、`A0` 比 `+60%`）、Peak `15,301 MiB`（`14.94 GiB`）
   - *同 5070 Ti の別ベンチ参考*: `672×384・56f` では `A0 6.18秒` に対し `R=2＋12-step Tail` は `31.91秒`（`11.84s + 20.07s`、低解像度では Tail 比率が大きく約 5.15 倍）。また `1344×768・124f` で Tail を 12-step Euler（`36.3秒`）→ 8-step `ab2_variable` にすると `27.1秒` へ短縮（※音質差は個別確認推奨）。
   - *Audio Tail 帯域測定（R=2、1 例、ステレオ FFT、音量整合前）*: 20–300 Hz 帯域エネルギーが **`28.58 dB` 低下**（`-32.62 → -61.20 dBFS`）する一方、全体 RMS も **`13.80 dB` 低下**（`-30.34 → -44.14 dBFS`）しており、RMS 基準の相対低域低下は **約 `14.78 dB`**。300 Hz–12 kHz の有音／静音コントラストは **`+8.00 dB`** 改善（相関 `0.89`）。
-- **Google Colab Tesla T4（`14.56 GiB` VRAM / SM75 / High-RAM 50 GiB、`672×384・56f` 生成 / `55f` 収録、純公式 `Singularity V3` INT8、PyTorch Peak Alloc / Reserved）**:
+- **Google Colab Tesla T4（`14.56 GiB` VRAM / SM75 / High-RAM 50 GiB、`672×384・56f` 生成 / `55f` 収録、純正公式 `Minimax-h3_Singularity_ref2va_v3_pruned_int8.safetensors`、PyTorch Peak Alloc / Reserved）**:
   - `A0（初回コールド）`: Phase 1 `127.91秒`、Peak `13,851 MiB` alloc / `14,338 MiB` reserved
   - `A3 / Looped OFF（Base → pi-H3 ＋ Tail）`: Phase 1 **`96.81秒`**、Tail（`gpu_int8`・12-step Euler）**`49.05秒`**（合計 `145.86秒`）、Peak `12,831 MiB` alloc / `14,484 MiB` reserved
   - `A4-R2（Looped R=2 ＋ Tail）`: Phase 1 **`101.41秒`**、Tail **`49.50秒`**（合計 `150.91秒`）、Peak `13,240 MiB` alloc / `13,900 MiB` reserved
