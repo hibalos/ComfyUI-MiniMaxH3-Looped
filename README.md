@@ -16,7 +16,7 @@
 
 Zero-dependency, low-VRAM ComfyUI custom nodes, ready-to-import workflows, and a Colab notebook for **[ModelsLab/MiniMax-H3-Looped](https://github.com/ModelsLab/MiniMax-H3-Looped) (Looped-H3 v2.1)**.
 
-Whereas the upstream Diffusers pipeline estimates **~133 GiB VRAM** at `1344×768×124f` (keeping BF16 weights + text encoder + VAEs all resident ~83 GiB plus full-res BF16 Audio Tail KV ~50 GiB), this ComfyUI port leverages ComfyUI DynamicVRAM offloading, INT8-resident residual LoRAs, and Modality-Split `int8`/proxy KV caching to run on **16 GB consumer GPUs (live-verified at `1344×768×124f`, ~15.0 GiB measured peak on RTX 5070 Ti 16 GB via OCuLink x4 with 384p proxy KV)** and **Google Colab Tesla T4 (live-verified at `672×384×56f` on `14.56 GiB` VRAM High-RAM with pure official Singularity V3 INT8)**.
+Whereas the upstream Diffusers pipeline estimates **~133 GiB VRAM** at `1344×768×124f` (keeping BF16 weights + text encoder + VAEs all resident ~83 GiB plus full-res BF16 Audio Tail KV ~50 GiB), this ComfyUI port leverages ComfyUI DynamicVRAM offloading, INT8-resident residual LoRAs, and Modality-Split `int8`/proxy KV caching to run on **16 GB consumer GPUs (live-verified at `1344×768×124f`, ~15.0 GiB measured peak on RTX 5070 Ti 16 GB with 384p proxy KV)** and **Google Colab Tesla T4 (live-verified at `672×384×56f` on `14.56 GiB` VRAM High-RAM with pure official Singularity V3 INT8)**.
 
 ### Key Features
 
@@ -100,7 +100,7 @@ Run after downloading the `0.55 GiB` adapters (`python -B custom_nodes/ComfyUI-M
 
 All times below are **inference-only** (excluding shared prompt encoding and VAE decode/mux).
 
-- **RTX 5070 Ti 16 GB (OCuLink Gen4 x4, `1344×768`, `124 frames` / 5.17s, INT8 Singularity V3 community merge, NVML device peak VRAM)**:
+- **RTX 5070 Ti 16 GB (`1344×768`, `124 frames` / 5.17s, INT8 Singularity V3 community merge, NVML device peak VRAM)**:
   - `A0 (Traditional pi-H3 4-step, no Looped, no Tail)`: Phase 1 **`116.71s`** (Peak `15,311 MiB` / `14.95 GiB`).
   - `A3 / Looped OFF (Base → pi-H3 + Tail)`: Phase 1 **`127.85s`**, Tail (`proxy_gpu_int8`, explicit `proxy_short_edge=384`, 12-step Euler) **`48.14s`** *(cold first run; actual total `175.99s`; warm steady Tail in subsequent runs was `~36.2s`)*, Peak `15,319 MiB` (`14.96 GiB`).
   - `A4-R2 (Looped R=2 + Tail)`: Phase 1 **`133.11s`**, Tail **`36.32s`** (total **`169.43s`**), Peak `15,311 MiB` (`14.95 GiB`).
@@ -125,7 +125,7 @@ All times below are **inference-only** (excluding shared prompt encoding and VAE
 | Hardware | Verification Status | Recommended `kv_mode` | `proxy_short_edge` | Notes |
 |---|---|---|---|---|
 | **Colab T4** (14.56 GiB VRAM, **High-RAM 50 GiB**) | **Live-verified** (`672×384×56f`) | `gpu_int8` (≤384p) / `proxy_gpu_int8` | `0` (for `gpu_int8`) or `256–384` | Standard 12.7 GiB RAM T4 is not recommended (25.3 GiB TE + 19.5 GiB DiT); use High-RAM or L4. |
-| **RTX 16 GB (incl. OCuLink x4 eGPU)** | **Live-verified** (`1344×768×124f`) | `proxy_gpu_int8` (explicit) | **`384`** (`480` for speech) | Note: `proxy_short_edge=0` (`auto`) chooses `256`/`192` on 16 GB cards; set `384` explicitly to reproduce our benchmark. Avoid `cpu_*` over x4 links. |
+| **RTX 16 GB** | **Live-verified** (`1344×768×124f`) | `proxy_gpu_int8` (explicit) | **`384`** (`480` for speech) | Note: `proxy_short_edge=0` (`auto`) chooses `256`/`192` on 16 GB cards; set `384` explicitly to reproduce our benchmark. Prefer `proxy_gpu_*` over `cpu_*` on bandwidth-limited PCIe links. |
 | **Colab L4 / RTX 24 GB** | *Recommended (unverified)* | `proxy_gpu_int8` | `384–480` | Proxy mode requires connecting `video_vae` or `video_images` to `MiniMaxH3CleanAudioTail`. |
 | **RTX 32–48 GB** | *Recommended (unverified)* | `gpu_int8` / `gpu_fp8` (explicit) | `0` (ignored by non-proxy modes) | Full-res 1-byte KV is ~24.9–25.4 GiB at 768p 124f; `auto` may fall back to proxy on 32 GB. |
 | **80–96 GB (RTX PRO 6000 / H100 / B200)** | *Recommended (unverified)* | `gpu_bf16` + `precision_mode=w8a16` | `0` | Full-res BF16 KV (~50.4 GiB) + INT8-resident W8A16 DiT (~70.6 GiB estimated total). |
@@ -145,7 +145,7 @@ All times below are **inference-only** (excluding shared prompt encoding and VAE
 
 **[ModelsLab/MiniMax-H3-Looped](https://github.com/ModelsLab/MiniMax-H3-Looped)（Looped-H3 v2.1）** を ComfyUI で動かすための、**外部依存ゼロ・低 VRAM 対応カスタムノード、即導入ワークフロー、Colab ノートブック**です。
 
-公式 Diffusers パイプラインは `1344×768・124f` で **推定約 133 GiB VRAM**（BF16 全常駐 約 83 GiB ＋ 原寸 BF16 KV 約 50 GiB）を見積もる構成ですが、本移植版は ComfyUI の DynamicVRAM オフロード・INT8 常駐の残差枝 LoRA・モダリティ分離 `int8`／プロキシ KV を組み合わせることで、**16GB コンシューマ GPU（RTX 5070 Ti 16GB / OCuLink x4 で `1344×768・124f`・384p プロキシ KV・実測 Peak 約 15.0 GiB 完走）** および **Google Colab Tesla T4（14.56 GiB VRAM / High-RAM で純公式 Singularity V3 INT8 による `672×384・56f` 完走）** を実機確認しています。
+公式 Diffusers パイプラインは `1344×768・124f` で **推定約 133 GiB VRAM**（BF16 全常駐 約 83 GiB ＋ 原寸 BF16 KV 約 50 GiB）を見積もる構成ですが、本移植版は ComfyUI の DynamicVRAM オフロード・INT8 常駐の残差枝 LoRA・モダリティ分離 `int8`／プロキシ KV を組み合わせることで、**16GB コンシューマ GPU（RTX 5070 Ti 16GB で `1344×768・124f`・384p プロキシ KV・実測 Peak 約 15.0 GiB 完走）** および **Google Colab Tesla T4（14.56 GiB VRAM / High-RAM で純公式 Singularity V3 INT8 による `672×384・56f` 完走）** を実機確認しています。
 
 ### 主な特徴
 
@@ -227,7 +227,7 @@ hf download ModelsLab/MiniMax-H3-Looped \
 
 秒数はすべて **テキストエンコード・VAE デコード除く純推論時間** です。
 
-- **RTX 5070 Ti 16 GB（OCuLink Gen4 x4、`1344×768・124f` / 5.17 秒、Singularity V3 INT8 コミュニティマージ、NVML デバイス Peak VRAM）**:
+- **RTX 5070 Ti 16 GB（`1344×768・124f` / 5.17 秒、Singularity V3 INT8 コミュニティマージ、NVML デバイス Peak VRAM）**:
   - `A0（従来 pi-H3 4-step・Looped なし・Tail なし）`: Phase 1 **`116.71秒`**（Peak `15,311 MiB` / `14.95 GiB`）
   - `A3 / Looped OFF（Base → pi-H3 ＋ Tail）`: Phase 1 **`127.85秒`**、Tail（`proxy_gpu_int8`・`proxy_short_edge=384` 明示・12-step Euler）初回コールド **`48.14秒`**（実測合計 `175.99秒`。後続の定常 Tail は `~36.2秒`）、Peak `15,319 MiB`（`14.96 GiB`）
   - `A4-R2（Looped R=2 ＋ Tail）`: Phase 1 **`133.11秒`**、Tail **`36.32秒`**（合計 **`169.43秒`**）、Peak `15,311 MiB`（`14.95 GiB`）
@@ -252,7 +252,7 @@ hf download ModelsLab/MiniMax-H3-Looped \
 | 環境 | 検証状況 | 推奨 `kv_mode` | `proxy_short_edge` | 備考 |
 |---|---|---|---|---|
 | **Colab T4**（14.56 GiB VRAM / **High-RAM 50 GiB**） | **実機確認済**（`672×384×56f`） | `gpu_int8`（≤384p） / `proxy_gpu_int8` | `0`（`gpu_int8`時）または `256–384` | 標準 12.7 GiB RAM 版 T4 は TE 25.3 GiB＋DiT 19.5 GiB 読込に非推奨。High-RAM または L4 推奨。 |
-| **RTX 16 GB（OCuLink x4 eGPU 含む）** | **実機確認済**（`1344×768×124f`） | `proxy_gpu_int8`（明示指定） | **`384`**（台詞重視は `480`） | ※`proxy_short_edge=0`（`auto`）は 16 GB 機では `256`/`192` を選ぶため、ベンチ再現には `384` を明示してください。x4 接続では `cpu_*` 非推奨。 |
+| **RTX 16 GB** | **実機確認済**（`1344×768×124f`） | `proxy_gpu_int8`（明示指定） | **`384`**（台詞重視は `480`） | ※`proxy_short_edge=0`（`auto`）は 16 GB 機では `256`/`192` を選ぶため、ベンチ再現には `384` を明示してください。PCIe 帯域が狭い環境では `cpu_*` より `proxy_gpu_*` 推奨。 |
 | **Colab L4 / RTX 24 GB** | *推奨（未検証）* | `proxy_gpu_int8` | `384–480` | プロキシ利用時は `video_vae` または `video_images` の接続が必須です。 |
 | **RTX 32–48 GB** | *推奨（未検証）* | `gpu_int8` / `gpu_fp8`（明示） | `0`（非プロキシでは無視） | 768p 124f の原寸 1 バイト KV は約 24.9〜25.4 GiB。32 GB では `auto` がプロキシへ落ちる場合があります。 |
 | **80–96 GB（RTX PRO 6000 / H100 / B200）** | *推奨（未検証）* | `gpu_bf16` ＋ `precision_mode=w8a16` | `0` | 原寸 BF16 KV（約 50.4 GiB）＋ INT8 常駐 W8A16 DiT（推定計約 70.6 GiB）。 |
