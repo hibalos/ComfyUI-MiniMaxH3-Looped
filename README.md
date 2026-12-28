@@ -114,7 +114,7 @@ All times below are **inference-only** (excluding shared prompt encoding and VAE
   - `A4-R2 (Looped R=2 + Tail)`: Phase 1 **`101.41s`**, Tail **`49.50s`** (total `150.91s`), Peak `13,240 MiB` alloc / `13,900 MiB` reserved.
   - `A4-R3 (Looped R=3 + Tail)`: Phase 1 **`115.44s`**, Tail **`49.35s`** (total `164.79s`), Peak `13,333 MiB` alloc / `13,900 MiB` reserved.
   - Completed with **0 OOM** and `nonfinite=0` on all decoded audio waveforms (`comfy_fp16=true` reflects ComfyUI's preference flag; individual internal tensors were not audited).
-  - *Audio Tail on T4 (mono FFT, pre-loudness-matching)*: Low-band and overall RMS dropped by nearly the same amount (`R=2`: `-15.61 dB` vs `-14.92 dB`, relative `-0.69 dB`), showing Audio Tail spectral behavior depends on model/condition.
+  - *Audio Tail on T4 (mono FFT, pre-loudness-matching)*: Low-band and overall RMS dropped by nearly the same amount (`R=2`: `-15.61 dB` vs `-14.92 dB`, relative `-0.69 dB`, largely because low-band dominated the clip; referenced to 3–12 kHz, low-band dropped ~15.2 dB), showing Audio Tail spectral metrics depend on clip content and baseline normalization.
 
 > **Important Measurement Caveats**:
 > - **Single-run fixed-order timing**: Although raw Phase 1 `OFF → R=2` grew only `+5.26s` (5070 Ti) / `+4.60s` (T4), `R=2 → R=3` (which adds the same 32 core block passes) grew **`+17.43s`** / **`+14.03s`**. Warmup/order bias in the `OFF` run cannot be ruled out; treat these as single-run observations rather than steady-state overhead percentages.
@@ -249,7 +249,7 @@ hf download ModelsLab/MiniMax-H3-Looped \
   - `A4-R2（Looped R=2 ＋ Tail）`: Phase 1 **`101.41秒`**、Tail **`49.50秒`**（合計 `150.91秒`）、Peak `13,240 MiB` alloc / `13,900 MiB` reserved
   - `A4-R3（Looped R=3 ＋ Tail）`: Phase 1 **`115.44秒`**、Tail **`49.35秒`**（合計 `164.79秒`）、Peak `13,333 MiB` alloc / `13,900 MiB` reserved
   - **OOM 0 件**・全復号音声波形で `nonfinite=0` を確認（`comfy_fp16=true` は ComfyUI の利用推奨フラグであり全中間テンソル監査ではない）。
-  - *T4 の Audio Tail（モノラル FFT、音量整合前）*: 低域と全体 RMS がほぼ同程度低下（`R=2`: `-15.61 dB` vs `-14.92 dB`、相対 `-0.69 dB`）しており、周波数特性の変化幅はモデルや条件に依存します。
+  - *T4 の Audio Tail（モノラル FFT、音量整合前）*: 低域と全体 RMS がほぼ同程度低下（`R=2`: `-15.61 dB` vs `-14.92 dB`、相対 `-0.69 dB`。元音の多くを低域が占めるためで、3–12 kHz 基準では低域が約 15.2 dB 低下）しており、帯域変化の見え方は素材と基準指標に依存します。
 
 > **実測に関する重要な注意点**:
 > - **単発・固定順計測の偏り**: Phase 1 の実測差は `OFF → R=2` が `+5.26秒`（5070 Ti）/ `+4.60秒`（T4）であるのに対し、同じ 32 ブロック追加の `R=2 → R=3` は **`+17.43秒` / `+14.03秒`** 増加しています。OFF 実行に初回ロード等の偏りが含まれる可能性を否定できないため、定常的な増加率として一般化せず単発観測値としてご覧ください。
