@@ -31,7 +31,7 @@
         "Node name for S&R": "UNETLoader"
       },
       "widgets_values": [
-        "minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+        "Minimax-h3_Singularity_ref2va_v3_pruned_int8.safetensors",
         "default"
       ],
       "title": "H3 AV • choose your base MODEL"

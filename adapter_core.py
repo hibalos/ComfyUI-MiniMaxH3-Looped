@@ -1,4 +1,9 @@
-"""H3 block execution. Keep weights on CPU and per-forward state on the stack."""
+"""ComfyUI adaptation of ModelsLab's Looped-H3 v2.1 block execution & pi-H3 loading.
+
+Modified from ModelsLab/MiniMax-H3-Looped (Apache 2.0) to support ComfyUI native
+MiniMaxH3Model hooks, DynamicVRAM prefetch, residual-branch LoRAs, and chunked SwiGLU.
+Keep weights on CPU and per-forward state on the stack.
+"""
 import inspect
 import json
 from functools import partial

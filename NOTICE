@@ -1,0 +1,23 @@
+ComfyUI-MiniMaxH3-Looped
+Copyright 2026 hibalos
+
+This product includes software adapted for ComfyUI from:
+- ModelsLab/MiniMax-H3-Looped (Looped-H3 v2.1)
+  https://github.com/ModelsLab/MiniMax-H3-Looped
+  Copyright 2026 ModelsLab & MStudio, licensed under the Apache License, Version 2.0.
+
+Major modifications made in this ComfyUI port:
+- Replaced Diffusers/LakonLab runtime with zero-dependency native ComfyUI hooks and
+  ModelPatcher extensions (`adapter_core.py`, `audio_tail.py`, `nodes.py`, `math_utils.py`).
+- Added residual-branch LoRA execution, 4096-row fixed-chunk SwiGLU, FP32 reductions,
+  Modality-Split per-head-channel int8/fp8/proxy/CPU KV caching, variable-step AB2 solver,
+  and chunked THWC temporal HF grain stabilization (`postprocess.py`).
+
+Model Weights Notice:
+- No model weights are distributed in this repository.
+- Upstream MiniMax H3 weights and derivatives (including MiniMax-H3-Looped adapters and
+  Singularity V3) are governed by their respective upstream licenses, including the
+  MiniMax H3 Community License (https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/LICENSE),
+  which restricts use, distribution, and display of models and Outputs in excluded
+  territories (EU, UK, South Korea, and United States) and requires prominent disclosure
+  of AI-generated content.

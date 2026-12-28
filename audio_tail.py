@@ -1,4 +1,8 @@
-"""Clean-video audio integration with a per-invocation, modality-aware KV cache."""
+"""ComfyUI adaptation of ModelsLab's Looped-H3 v2.1 Clean Audio Tail integration.
+
+Modified from ModelsLab/MiniMax-H3-Looped (Apache 2.0) to add Modality-Split int8/fp8
+KV quantization, proxy/CPU KV modes, FP32 carry unscaling, and variable-step AB2.
+"""
 import logging
 import time
 from functools import partial

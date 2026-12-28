@@ -5,6 +5,10 @@ version = "0.1.0"
 license = { file = "LICENSE" }
 dependencies = []
 
+[project.urls]
+Repository = "https://github.com/hibalos/ComfyUI-MiniMaxH3-Looped"
+
 [tool.comfy]
+PublisherId = "hibalos"
 DisplayName = "ComfyUI MiniMax-H3 Looped"
 Icon = ""
