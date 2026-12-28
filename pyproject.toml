@@ -1,0 +1,10 @@
+[project]
+name = "comfyui-minimaxh3-looped"
+description = "Zero-dependency, low-VRAM ComfyUI custom nodes and workflows for MiniMax-H3-Looped (Looped-H3 v2.1), aligned pi-H3 residual loading, Modality-Split INT8/FP8/Proxy Clean Audio Tail, and temporal grain stabilization."
+version = "0.1.0"
+license = { file = "LICENSE" }
+dependencies = []
+
+[tool.comfy]
+DisplayName = "ComfyUI MiniMax-H3 Looped"
+Icon = ""

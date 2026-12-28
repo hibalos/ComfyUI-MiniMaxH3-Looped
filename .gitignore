@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+*.safetensors
+*.gguf
+*.ckpt
+*.pt
+*.onnx
+*.mp4
+*.png
+*.jpg
+!assets/*.png
+!assets/*.jpg
+.env
+data/private/
